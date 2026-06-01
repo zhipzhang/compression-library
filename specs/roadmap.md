@@ -16,11 +16,13 @@ High-level implementation order in **small phases**. Each phase should end with 
 
 ---
 
-## Phase 1 — Local uncompressed I/O
+## Phase 1 — Local uncompressed I/O ✅
 
 - Define backend interface (open, read, write, close, error type).
 - Implement **local file** backend only.
 - **Done when:** tests read/write a round-trip file with no compression.
+
+**Status:** Done — experimental `compression_reader/backend.hpp`, `LocalFileBackend`, doctest in `tests/backend_test.cpp`. Spec: `specs/2026-06-01_local-uncompressed-io/`.
 
 ---
 

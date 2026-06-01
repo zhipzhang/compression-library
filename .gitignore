@@ -20,3 +20,4 @@ Makefile
 
 # macOS
 .DS_Store
+compile_flags.txt
