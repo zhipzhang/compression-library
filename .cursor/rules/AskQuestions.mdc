@@ -1,0 +1,5 @@
+---
+alwaysApply: true
+---
+
+Use the AskQuestion tool for any interaction requiring user input like choosing between options, confirming a proposed action, or clarifying an ambiguous request.

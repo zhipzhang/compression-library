@@ -1,0 +1,22 @@
+# Premake / build
+build/
+bin/
+*.xcodeproj/
+*.xcworkspace/
+Makefile
+*.make
+*.a
+*.o
+*.dylib
+*.so
+*.dll
+*.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
+
+# macOS
+.DS_Store
