@@ -26,11 +26,14 @@ High-level implementation order in **small phases**. Each phase should end with 
 
 ---
 
-## Phase 2 — Codec layer (memory)
+## Phase 2 — Codec layer (memory) ✅
 
 - Wrap **zstd** compress/decompress on in-memory buffers.
 - Wrap **gzip** (zlib) compress/decompress on buffers.
-- **Done when:** buffer round-trip tests for both codecs pass.
+- Session API: `feed` chunks, optional **`consume(size)`** (span into session buffer; read cursor advances), then **`finish()`** (copy of all remaining unconsumed bytes as `std::vector<std::byte>`).
+- **Done when:** buffer round-trip tests for both codecs pass, including incremental **`consume()`** coverage per spec.
+
+**Status:** Done — `ZstdCodec` / `GzipCodec`, `MemoryCodec` + `SessionOutputBuffer` (2× growth, env max cap). Spec: `specs/2026-06-01_codec-layer-memory/`.
 
 ---
 

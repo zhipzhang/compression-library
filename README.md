@@ -9,7 +9,14 @@ Some requirements:
 - Highly efficient
 - A dynamic library, simple header file.
 
-## Build (Phase 0)
+## Build
+
+**Dependencies:** `libzstd` and `zlib` (e.g. `brew install zstd zlib` on macOS).
+
+Optional overrides for non-default installs:
+
+- `ZSTD_ROOT` — root containing `include/` and `lib/`
+- `ZLIB_ROOT` — root containing `include/` and `lib/`
 
 ```bash
 premake5 gmake
