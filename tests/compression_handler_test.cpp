@@ -239,6 +239,64 @@ TEST_CASE("CompressionHandler corrupt compressed input throws") {
   fs::remove(path);
 }
 
+TEST_CASE("CompressionHandler read_all throws when decompressed size exceeds max_decompress_size") {
+  constexpr std::size_t kPlaintextBytes = 16 * 1024;
+  constexpr std::size_t kMaxDecompress = 8 * 1024;
+
+  const auto plaintext = pseudo_random_payload(kPlaintextBytes, 0xCA01);
+  const ZstdCodec codec;
+  const auto compressed = codec.compress(plaintext);
+
+  const auto path = unique_path("cap", ".zst");
+  write_bytes(path, compressed);
+
+  CompressionHandler handler;
+  ReadOptions opts;
+  opts.codec = Codec::Zstd;
+  opts.max_decompress_size = kMaxDecompress;
+  handler.open(path, opts);
+
+  CHECK_THROWS_AS(static_cast<void>(handler.read_all()), CodecError);
+  handler.close();
+  fs::remove(path);
+}
+
+TEST_CASE("CompressionHandler read throws when chunked delivery exceeds max_decompress_size") {
+  constexpr std::size_t kPlaintextBytes = 12 * 1024;
+  constexpr std::size_t kMaxDecompress = 8 * 1024;
+
+  const auto plaintext = pseudo_random_payload(kPlaintextBytes, 0xCA02);
+  const ZstdCodec codec;
+  const auto compressed = codec.compress(plaintext);
+
+  const auto path = unique_path("cap_chunked", ".zst");
+  write_bytes(path, compressed);
+
+  CompressionHandler handler;
+  ReadOptions opts;
+  opts.codec = Codec::Zstd;
+  opts.max_decompress_size = kMaxDecompress;
+  handler.open(path, opts);
+
+  std::array<std::byte, 4096> buf{};
+  std::size_t delivered = 0;
+  CHECK_THROWS_AS(
+      {
+        while (true) {
+          const auto result = handler.read(std::span(buf));
+          REQUIRE(result.error == IoError::Ok);
+          if (result.bytes == 0) {
+            break;
+          }
+          delivered += result.bytes;
+        }
+      },
+      CodecError);
+  CHECK(delivered == kMaxDecompress);
+  handler.close();
+  fs::remove(path);
+}
+
 TEST_CASE("CompressionHandler read before open returns NotOpen") {
   CompressionHandler handler;
   std::array<std::byte, 8> buf{};

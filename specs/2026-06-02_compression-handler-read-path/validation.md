@@ -19,6 +19,7 @@ Criteria for **done** and safe to merge into `main`. Aligns with [roadmap Phase 
 - [x] **Missing file** — `CompressionHandler open missing file throws system_error`.
 - [x] **Corrupt / truncated compressed input** — `CompressionHandler corrupt compressed input throws`.
 - [x] **Invalid state** — `CompressionHandler read before open returns NotOpen`; `read_all` before open throws `CodecError`.
+- [x] **Max decompressed cap** — `read_all throws when decompressed size exceeds max_decompress_size`; chunked `read` throws after delivering exactly the cap.
 - [x] **Codec selection** — `Auto` on `.zst`/`.gz` (read_all cases); `explicit codec overrides extension`; `Auto requires known extension` on `.bin`.
 
 ## API and scope checks
@@ -54,7 +55,7 @@ Criteria for **done** and safe to merge into `main`. Aligns with [roadmap Phase 
 ## Not covered by automated tests (acceptable for Phase 3)
 
 - Write path and CLI round-trip of handler-created files (Phase 4).
-- `read_all()` over max cap (dedicated test; cap logic covered indirectly via `SessionOutputBuffer` tests).
+- `read_all()` over max cap via `MAXIMUM_OUTPUT_BUFFER_SIZE` env on handler (options cap tested; env override on handler optional).
 - Remote/range backends beyond injection hook (Phase 8).
 - Windows / Linux CI (Phase 6).
 - Formal performance regression in CI (`benchmarks/read_throughput.cpp` is manual/local).
