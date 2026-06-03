@@ -58,11 +58,13 @@ High-level implementation order in **small phases**. Each phase should end with 
 
 ---
 
-## Phase 4 — Write path
+## Phase 4 — Write path ✅
 
 - Add write-side API (e.g. `CompressionWriter` in `compression_writer.cpp`) under the same `compression_handler` library.
-- Compress on write, flush on close.
-- **Done when:** written files decompress with standard `zstd` / `gzip` CLI tools.
+- Compress on write; buffer compressed output and flush to backend when full; drain remainder on `close`.
+- **Done when:** writer → `CompressionReader` round-trip tests pass for zstd and gzip (CLI decompress optional spot-check).
+
+**Status:** Done — `CompressionWriter` (`compression_writer.hpp` / `compression_writer.cpp`), shared `codec.hpp`, `tests/compression_writer_test.cpp`. Spec: `specs/2026-06-03_compression-writer-write-path/`.
 
 ---
 

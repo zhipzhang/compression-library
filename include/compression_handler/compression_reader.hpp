@@ -10,11 +10,9 @@
 #include <vector>
 
 #include "compression_handler/backend.hpp"
+#include "compression_handler/codec.hpp"
 
 namespace compression_handler {
-
-/// Codec for read mode. @c Auto infers @c .zst / @c .gz only; otherwise pass @c Zstd or @c Gzip.
-enum class Codec { Auto, Zstd, Gzip };
 
 /// Default cap on total decompressed bytes for @c ReadOptions (100 MiB).
 inline constexpr std::size_t kDefaultMaxDecompressSize = 100U * 1024U * 1024U;

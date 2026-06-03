@@ -1,50 +1,17 @@
 #include "compression_handler/compression_reader.hpp"
 
+#include <compression_handler/detail/codec_session.hpp>
 #include <compression_handler/detail/session_output_buffer.hpp>
-#include <compression_handler/gzip_codec.hpp>
-#include <compression_handler/zstd_codec.hpp>
 
 #include <algorithm>
 #include <array>
 #include <string>
 #include <utility>
-#include <variant>
 
 namespace compression_handler {
-namespace {
-
-struct CodecSession {
-  std::variant<ZstdCodec, GzipCodec> codec;
-
-  void begin(Codec active) {
-    if (active == Codec::Zstd) {
-      codec.emplace<ZstdCodec>();
-      std::get<ZstdCodec>(codec).begin_decompress();
-    } else {
-      codec.emplace<GzipCodec>();
-      std::get<GzipCodec>(codec).begin_decompress();
-    }
-  }
-
-  void feed(std::span<const std::byte> chunk) {
-    std::visit([&](auto& c) { c.feed(chunk); }, codec);
-  }
-
-  [[nodiscard]] std::span<const std::byte> consume(std::size_t max_bytes) {
-    return std::visit([&](auto& c) { return c.consume(max_bytes); }, codec);
-  }
-
-  std::vector<std::byte> finish() {
-    return std::visit([](auto& c) { return c.finish(); }, codec);
-  }
-
-  void reset() { codec = std::variant<ZstdCodec, GzipCodec>{}; }
-};
-
-}  // namespace
 
 struct CompressionReader::CodecState {
-  CodecSession session;
+  detail::CodecSession session;
   detail::SessionOutputBuffer decompressed_limit;
 };
 
@@ -124,7 +91,7 @@ void CompressionReader::open_impl(const std::filesystem::path& path, ReadOptions
 
   const Codec selected = resolve_codec(path, options_);
   codec_state_ =
-      new CodecState{CodecSession{}, detail::SessionOutputBuffer(options_.max_decompress_size)};
+      new CodecState{detail::CodecSession{}, detail::SessionOutputBuffer(options_.max_decompress_size)};
   begin_decompress_session(selected);
 
   backend_exhausted_ = false;
@@ -155,7 +122,7 @@ Codec CompressionReader::resolve_codec(const std::filesystem::path& path,
 }
 
 void CompressionReader::begin_decompress_session(Codec codec) {
-  codec_state_->session.begin(codec);
+  codec_state_->session.begin_decompress(codec);
 }
 
 void CompressionReader::check_plaintext_cap(std::size_t additional) const {
