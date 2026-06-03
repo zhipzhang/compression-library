@@ -37,11 +37,13 @@ High-level implementation order in **small phases**. Each phase should end with 
 
 ---
 
-## Phase 3 — `CompressionHandler` read path
+## Phase 3 — `CompressionHandler` read path ✅
 
 - Introduce `CompressionHandler` composing backend + decompressor (read mode).
 - Open local `.zst` / `.gz` (or explicit codec option); sequential read API.
 - **Done when:** read golden compressed fixtures and match known plaintext.
+
+**Status:** Done — `CompressionHandler` read API (`read(span)`, `read(char*, len)`, `read_all()`), `StorageBackend` injection with default `LocalFileBackend`, in-test fixtures, `benchmarks/read_throughput.cpp`. Spec: `specs/2026-06-02_compression-handler-read-path/`.
 
 ---
 
