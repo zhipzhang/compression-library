@@ -12,10 +12,15 @@ namespace {
 
 constexpr std::size_t kDefaultMaxCapacity = std::numeric_limits<std::size_t>::max();
 
+bool env_max_capacity_is_set() {
+  const char* const value = std::getenv("MAXIMUM_OUTPUT_BUFFER_SIZE");
+  return value != nullptr && value[0] != '\0';
+}
+
 std::size_t parse_env_max_capacity() {
   const char* const value = std::getenv("MAXIMUM_OUTPUT_BUFFER_SIZE");
   if (value == nullptr || value[0] == '\0') {
-    return kDefaultMaxCapacity;
+    throw CodecError("parse_env_max_capacity called without env set");
   }
   char* end = nullptr;
   const unsigned long long parsed = std::strtoull(value, &end, 10);
@@ -37,9 +42,19 @@ std::size_t parse_env_max_capacity() {
 
 }  // namespace
 
-SessionOutputBuffer::SessionOutputBuffer(std::size_t max_capacity_bytes,
+std::size_t SessionOutputBuffer::effective_max_capacity(std::size_t options_max_bytes) {
+  if (env_max_capacity_is_set()) {
+    return parse_env_max_capacity();
+  }
+  if (options_max_bytes != 0) {
+    return options_max_bytes;
+  }
+  return kDefaultMaxCapacity;
+}
+
+SessionOutputBuffer::SessionOutputBuffer(std::size_t options_max_bytes,
                                          std::size_t initial_capacity_bytes)
-    : max_capacity_bytes_(max_capacity_bytes == 0 ? parse_env_max_capacity() : max_capacity_bytes),
+    : max_capacity_bytes_(effective_max_capacity(options_max_bytes)),
       initial_capacity_bytes_(std::min(initial_capacity_bytes, max_capacity_bytes_)) {}
 
 void SessionOutputBuffer::reset() noexcept {

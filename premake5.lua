@@ -97,3 +97,12 @@ project "tests"
   includedirs { "include", "tests/vendor" }
   links { "compression_reader_static" }
   apply_codec_deps()
+
+project "benchmark_read"
+  kind "ConsoleApp"
+  language "C++"
+  cppdialect "C++20"
+  files { "benchmarks/read_throughput.cpp" }
+  includedirs { "include" }
+  links { "compression_reader_static" }
+  apply_codec_deps()

@@ -428,6 +428,14 @@ class ScopedEnv {
 
 }  // namespace
 
+TEST_CASE("session output buffer env overrides ReadOptions-style max") {
+  ScopedEnv guard("MAXIMUM_OUTPUT_BUFFER_SIZE", "8192");
+  compression_reader::detail::SessionOutputBuffer buf(1'000'000);
+  CHECK(buf.max_capacity() == 8192);
+  CHECK(compression_reader::detail::SessionOutputBuffer::effective_max_capacity(1'000'000) ==
+        8192);
+}
+
 TEST_CASE("session output buffer reads MAXIMUM_OUTPUT_BUFFER_SIZE from env") {
   ScopedEnv guard("MAXIMUM_OUTPUT_BUFFER_SIZE", "32768");
   compression_reader::detail::SessionOutputBuffer buf(0, 4096);

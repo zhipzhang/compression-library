@@ -12,16 +12,18 @@ namespace compression_reader::detail {
 /// with w_remaining_ bytes writable immediately after that range.
 ///
 /// Backing capacity grows by doubling from the current size (or from @p initial_capacity_bytes
-/// when empty). Total size is capped by @p max_capacity_bytes (constructor) or the
-/// `MAXIMUM_OUTPUT_BUFFER_SIZE` environment variable when max is 0.
+/// when empty). Hard cap resolution: `MAXIMUM_OUTPUT_BUFFER_SIZE` env (if set) overrides
+/// @p options_max_bytes; else non-zero @p options_max_bytes; else no practical cap.
 class SessionOutputBuffer {
  public:
   static constexpr std::size_t kDefaultInitialCapacity = 1024 * 1024;
 
-  /// @param max_capacity_bytes Hard cap on backing array size. 0 = read
-  ///        `MAXIMUM_OUTPUT_BUFFER_SIZE` or use no practical cap.
+  /// Resolves the effective max byte cap (env overrides @p options_max_bytes).
+  [[nodiscard]] static std::size_t effective_max_capacity(std::size_t options_max_bytes = 0);
+
+  /// @param options_max_bytes Suggested cap from caller (e.g. ReadOptions). 0 = no suggestion.
   /// @param initial_capacity_bytes Minimum backing size on first grow from empty (clamped to max).
-  explicit SessionOutputBuffer(std::size_t max_capacity_bytes = 0,
+  explicit SessionOutputBuffer(std::size_t options_max_bytes = 0,
                                std::size_t initial_capacity_bytes = kDefaultInitialCapacity);
 
   void reset() noexcept;
