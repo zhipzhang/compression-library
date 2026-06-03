@@ -6,7 +6,7 @@
 |--------|------|
 | **C++17** (or project-agreed standard) | Implementation language |
 | **Shared library** | Primary deliverable for linking into apps |
-| **Single (or few) public headers** | Stable C++ API; primary type **`CompressionHandler`** (read + write); consider `extern "C"` shim later if needed |
+| **Single (or few) public headers** | Stable C++ API under **`compression_handler`**; **`CompressionReader`** (read), write type TBD; consider `extern "C"` shim later if needed |
 
 ## Build system
 
@@ -49,7 +49,7 @@ Optional later: sanitizers (ASan/UBSan), `clang-tidy`, coverage upload.
 ## Repository layout (target)
 
 ```
-compression_reader/
+compression_handler/
   premake5.lua
   include/          # public headers
   src/              # library implementation

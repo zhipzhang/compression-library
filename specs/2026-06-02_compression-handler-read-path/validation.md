@@ -11,33 +11,33 @@ Criteria for **done** and safe to merge into `main`. Aligns with [roadmap Phase 
 ## Automated tests
 
 - [x] `./bin/Debug/tests` — all pass (51 cases, 314 assertions; last verified locally).
-- [x] **Generated zstd read** — `CompressionHandler zstd read_all matches generated plaintext`.
-- [x] **Generated gzip read** — `CompressionHandler gzip read_all`.
-- [x] **Chunked `read(span)`** — `CompressionHandler chunked read matches read_all` (37-byte buffer); `CompressionHandler gzip chunked read matches read_all` (41-byte buffer).
+- [x] **Generated zstd read** — `CompressionReader zstd read_all matches generated plaintext`.
+- [x] **Generated gzip read** — `CompressionReader gzip read_all`.
+- [x] **Chunked `read(span)`** — `CompressionReader chunked read matches read_all` (37-byte buffer); `CompressionReader gzip chunked read matches read_all` (41-byte buffer).
 - [x] **`read_all()`** — chunked concatenation matches `read_all` for zstd and gzip (same cases as above).
-- [x] **EOF** — `CompressionHandler EOF returns zero bytes without throw`.
-- [x] **Missing file** — `CompressionHandler open missing file throws system_error`.
-- [x] **Corrupt / truncated compressed input** — `CompressionHandler corrupt compressed input throws`.
-- [x] **Invalid state** — `CompressionHandler read before open returns NotOpen`; `read_all` before open throws `CodecError`.
+- [x] **EOF** — `CompressionReader EOF returns zero bytes without throw`.
+- [x] **Missing file** — `CompressionReader open missing file throws system_error`.
+- [x] **Corrupt / truncated compressed input** — `CompressionReader corrupt compressed input throws`.
+- [x] **Invalid state** — `CompressionReader read before open returns NotOpen`; `read_all` before open throws `CodecError`.
 - [x] **Max decompressed cap** — `read_all throws when decompressed size exceeds max_decompress_size`; chunked `read` throws after delivering exactly the cap.
 - [x] **Codec selection** — `Auto` on `.zst`/`.gz` (read_all cases); `explicit codec overrides extension`; `Auto requires known extension` on `.bin`.
 
 ## API and scope checks
 
-- [x] **`CompressionHandler`** (read mode) composes **`StorageBackend`** (default **`LocalFileBackend`**) + **decompress session** (`compression_handler.cpp`).
-- [x] **Injected backend** — `CompressionHandler injected MemoryReadBackend`.
+- [x] **`CompressionReader`** (read mode) composes **`StorageBackend`** (default **`LocalFileBackend`**) + **decompress session** (`compression_reader.cpp`).
+- [x] **Injected backend** — `CompressionReader injected MemoryReadBackend`.
 - [x] **`read(std::span<std::byte>)`**, **`read(char*, len)`**, and **`read_all()`** in `compression_handler.hpp`; EOF / `NotOpen` / decompress throws documented in header comments.
 - [x] **Max decompressed size** — `ReadOptions::max_decompress_size` (default 100 MiB); cap from `SessionOutputBuffer` on open (`decompressed_limit.max_capacity()`); env overrides options (`session output buffer env overrides ReadOptions-style max` in `codec_test.cpp`).
 - [x] **No write API** on handler.
 - [x] Experimental header links to `specs/2026-06-02_compression-handler-read-path/`.
 - [x] No committed compressed binaries; plaintext generated in tests.
-- [x] **Empty input** — `CompressionHandler empty zstd round-trip`.
+- [x] **Empty input** — `CompressionReader empty zstd round-trip`.
 
 ## Code quality
 
 - [x] RAII: destructor / `close()` end session and close backend; exception path in `close()` cleans up.
 - [x] No seek API on handler.
-- [x] No duplicate `MAXIMUM_OUTPUT_BUFFER_SIZE` parsing in `compression_handler.cpp` (only `SessionOutputBuffer`).
+- [x] No duplicate `MAXIMUM_OUTPUT_BUFFER_SIZE` parsing in `compression_reader.cpp` (only `SessionOutputBuffer`).
 - [x] Hot path copies `consume()` span directly to caller buffer; `pending_plain_` only for spillover / `finish()` tail.
 
 ## Merge readiness

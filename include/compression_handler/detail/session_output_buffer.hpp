@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace compression_reader::detail {
+namespace compression_handler::detail {
 
 /// Session output accumulator: unconsumed bytes at [read_offset_, read_offset_ + r_remaining_)
 /// with w_remaining_ bytes writable immediately after that range.
@@ -73,4 +73,4 @@ class SessionOutputBuffer {
   bool warned_realloc_ = false;
 };
 
-}  // namespace compression_reader::detail
+}  // namespace compression_handler::detail

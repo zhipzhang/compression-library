@@ -1,12 +1,12 @@
 // Micro-benchmark: 100 MiB decompressed payload, 4 KiB reads.
-// Compares CLI pipe (zstd -d / gzip -d) vs CompressionHandler.
+// Compares CLI pipe (zstd -d / gzip -d) vs CompressionReader.
 //
 // Build (release): premake5 gmake && make -C build config=release_macosx64 benchmark_read
 // Run: ./bin/Release/benchmark_read
 
-#include <compression_reader/compression_handler.hpp>
-#include <compression_reader/gzip_codec.hpp>
-#include <compression_reader/zstd_codec.hpp>
+#include <compression_handler/compression_reader.hpp>
+#include <compression_handler/gzip_codec.hpp>
+#include <compression_handler/zstd_codec.hpp>
 
 #include <chrono>
 #include <cstdio>
@@ -99,9 +99,9 @@ BenchResult bench_pipe_read(const char* cmd) {
   return r;
 }
 
-BenchResult bench_handler_read(const fs::path& path, compression_reader::Codec codec) {
-  compression_reader::CompressionHandler handler;
-  compression_reader::ReadOptions opts;
+BenchResult bench_handler_read(const fs::path& path, compression_handler::Codec codec) {
+  compression_handler::CompressionReader handler;
+  compression_handler::ReadOptions opts;
   opts.codec = codec;
   opts.max_decompress_size = kPlaintextBytes;
 
@@ -114,10 +114,10 @@ BenchResult bench_handler_read(const fs::path& path, compression_reader::Codec c
   const auto t0 = Clock::now();
   for (;;) {
     const auto result = handler.read(buf.data(), buf.size());
-    if (result.error == compression_reader::IoError::NotOpen) {
+    if (result.error == compression_handler::IoError::NotOpen) {
       throw std::runtime_error("handler not open");
     }
-    if (result.error != compression_reader::IoError::Ok) {
+    if (result.error != compression_handler::IoError::Ok) {
       throw std::runtime_error("handler read error");
     }
     if (result.bytes == 0) {
@@ -148,13 +148,13 @@ void print_row(const char* label, const BenchResult& r) {
 }
 
 void run_codec(const char* name, const fs::path& path, const std::string& pipe_cmd,
-               compression_reader::Codec codec) {
+               compression_handler::Codec codec) {
   std::cout << name << " (" << path.filename().string() << ")\n";
   const BenchResult pipe = bench_pipe_read(pipe_cmd.c_str());
   print_row("CLI pipe (4 KiB reads)", pipe);
 
   const BenchResult handler = bench_handler_read(path, codec);
-  print_row("CompressionHandler", handler);
+  print_row("CompressionReader", handler);
 
   const double ratio = handler.seconds / pipe.seconds;
   std::printf("  handler / pipe time ratio: %.3f\n\n", ratio);
@@ -164,7 +164,7 @@ void run_codec(const char* name, const fs::path& path, const std::string& pipe_c
 
 int main() {
   try {
-    const fs::path root = fs::temp_directory_path() / "compression_reader_bench";
+    const fs::path root = fs::temp_directory_path() / "compression_handler_bench";
     fs::create_directories(root);
 
     std::cout << "Generating " << (kPlaintextBytes / (1024U * 1024U)) << " MiB plaintext...\n";
@@ -174,18 +174,18 @@ int main() {
     const fs::path gz_path = root / "bench_100mib.gz";
 
     std::cout << "Compressing fixtures...\n";
-    write_file(zst_path, compression_reader::ZstdCodec{}.compress(plaintext));
-    write_file(gz_path, compression_reader::GzipCodec{}.compress(plaintext));
+    write_file(zst_path, compression_handler::ZstdCodec{}.compress(plaintext));
+    write_file(gz_path, compression_handler::GzipCodec{}.compress(plaintext));
 
     std::cout << "\nWarm-up (discarded)...\n";
     (void)bench_pipe_read(("zstd -d -q --stdout " + zst_path.string()).c_str());
-    (void)bench_handler_read(zst_path, compression_reader::Codec::Zstd);
+    (void)bench_handler_read(zst_path, compression_handler::Codec::Zstd);
 
     std::cout << "\nBenchmark (100 MiB decompressed, 4 KiB reads):\n\n";
     run_codec("zstd", zst_path, "zstd -d -q --stdout " + zst_path.string(),
-              compression_reader::Codec::Zstd);
+              compression_handler::Codec::Zstd);
     run_codec("gzip", gz_path, "gzip -d -c " + gz_path.string(),
-              compression_reader::Codec::Gzip);
+              compression_handler::Codec::Gzip);
 
     std::cout << "Fixtures: " << root << "\n";
     return 0;

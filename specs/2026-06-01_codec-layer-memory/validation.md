@@ -26,7 +26,7 @@ Criteria for **done** and safe to merge into `main`. Aligns with [roadmap Phase 
 - [x] **`consume(size)`** returns **`std::span<const std::byte>`** at the read cursor (length ≤ `size`), advances read cursor, throws when no session is active (`* consume without session throws` + incremental consume tests).
 - [x] **`finish()`** copies all remaining unconsumed bytes into **`std::vector<std::byte>`** after flush (incremental tests concatenate `consume` copies + `finish()` tail vs one-shot).
 - [x] Chunk input uses **`std::span<const std::byte>`**; **`finish()`** / one-shot return **`std::vector<std::byte>`**; incremental output via **`consume(size)`** is **`std::span<const std::byte>`**.
-- [x] Experimental headers; no `CompressionHandler`; no backend/file I/O in codec API.
+- [x] Experimental headers; no `CompressionReader`; no backend/file I/O in codec API.
 - [x] Failures use **exceptions**; no silent success on corrupt or truncated data.
 - [x] Env-var dependency override documented (`README.md`: `ZSTD_ROOT`, `ZLIB_ROOT`); works when vars are set (spot-check optional — not automated in CI).
 

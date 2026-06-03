@@ -8,17 +8,17 @@
 #include <system_error>
 #include <vector>
 
-#include "compression_reader/backend.hpp"
+#include "compression_handler/backend.hpp"
 
 namespace fs = std::filesystem;
-using compression_reader::FileOpenMode;
-using compression_reader::IoError;
-using compression_reader::LocalFileBackend;
+using compression_handler::FileOpenMode;
+using compression_handler::IoError;
+using compression_handler::LocalFileBackend;
 
 namespace {
 
 fs::path test_root() {
-  auto root = fs::temp_directory_path() / "compression_reader_tests";
+  auto root = fs::temp_directory_path() / "compression_handler_backend_tests";
   fs::create_directories(root);
   return root;
 }

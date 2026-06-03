@@ -9,28 +9,28 @@
 #include <system_error>
 #include <vector>
 
-#include "compression_reader/codec_error.hpp"
-#include "compression_reader/compression_handler.hpp"
-#include "compression_reader/gzip_codec.hpp"
-#include "compression_reader/zstd_codec.hpp"
+#include "compression_handler/codec_error.hpp"
+#include "compression_handler/compression_reader.hpp"
+#include "compression_handler/gzip_codec.hpp"
+#include "compression_handler/zstd_codec.hpp"
 
 namespace fs = std::filesystem;
 
 namespace {
 
-using compression_reader::Codec;
-using compression_reader::CodecError;
-using compression_reader::CompressionHandler;
-using compression_reader::FileOpenMode;
-using compression_reader::GzipCodec;
-using compression_reader::IoError;
-using compression_reader::LocalFileBackend;
-using compression_reader::ReadOptions;
-using compression_reader::StorageBackend;
-using compression_reader::ZstdCodec;
+using compression_handler::Codec;
+using compression_handler::CodecError;
+using compression_handler::CompressionReader;
+using compression_handler::FileOpenMode;
+using compression_handler::GzipCodec;
+using compression_handler::IoError;
+using compression_handler::LocalFileBackend;
+using compression_handler::ReadOptions;
+using compression_handler::StorageBackend;
+using compression_handler::ZstdCodec;
 
 fs::path test_root() {
-  const auto root = fs::temp_directory_path() / "compression_reader_handler_tests";
+  const auto root = fs::temp_directory_path() / "compression_handler_reader_tests";
   fs::create_directories(root);
   return root;
 }
@@ -58,7 +58,7 @@ void write_bytes(const fs::path& path, std::span<const std::byte> data) {
   backend.close();
 }
 
-std::vector<std::byte> read_chunked(CompressionHandler& handler, std::size_t chunk_size) {
+std::vector<std::byte> read_chunked(CompressionReader& handler, std::size_t chunk_size) {
   std::vector<std::byte> out;
   std::vector<std::byte> buf(chunk_size);
   for (;;) {
@@ -85,7 +85,7 @@ class MemoryReadBackend final : public StorageBackend {
     open_ = true;
   }
 
-  compression_reader::IoResult read(std::byte* data, std::size_t size) override {
+  compression_handler::IoResult read(std::byte* data, std::size_t size) override {
     if (!open_) {
       return {0, IoError::NotOpen};
     }
@@ -98,7 +98,7 @@ class MemoryReadBackend final : public StorageBackend {
     return {n, IoError::Ok};
   }
 
-  compression_reader::IoResult write(const std::byte*, std::size_t) override {
+  compression_handler::IoResult write(const std::byte*, std::size_t) override {
     return {0, IoError::WrongMode};
   }
 
@@ -113,7 +113,7 @@ class MemoryReadBackend final : public StorageBackend {
 
 }  // namespace
 
-TEST_CASE("CompressionHandler zstd read_all matches generated plaintext") {
+TEST_CASE("CompressionReader zstd read_all matches generated plaintext") {
   const auto plaintext = pseudo_random_payload(2048, 0x7A5D);
   const ZstdCodec codec;
   const auto compressed = codec.compress(plaintext);
@@ -121,7 +121,7 @@ TEST_CASE("CompressionHandler zstd read_all matches generated plaintext") {
   const auto path = unique_path("zst_read_all", ".zst");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, {.codec = Codec::Auto});
   const auto recovered = handler.read_all();
   handler.close();
@@ -130,7 +130,7 @@ TEST_CASE("CompressionHandler zstd read_all matches generated plaintext") {
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler gzip read_all") {
+TEST_CASE("CompressionReader gzip read_all") {
   const auto plaintext = pseudo_random_payload(2048, 0xB01);
   const GzipCodec codec;
   const auto compressed = codec.compress(plaintext);
@@ -138,7 +138,7 @@ TEST_CASE("CompressionHandler gzip read_all") {
   const auto path = unique_path("gz_read_all", ".gz");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, ReadOptions{.codec = Codec::Auto});
   const auto recovered = handler.read_all();
   handler.close();
@@ -147,7 +147,7 @@ TEST_CASE("CompressionHandler gzip read_all") {
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler chunked read matches read_all") {
+TEST_CASE("CompressionReader chunked read matches read_all") {
   const auto plaintext = pseudo_random_payload(4096, 77);
   const ZstdCodec codec;
   const auto compressed = codec.compress(plaintext);
@@ -155,12 +155,12 @@ TEST_CASE("CompressionHandler chunked read matches read_all") {
   const auto path = unique_path("zst_chunked", ".zst");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, {.codec = Codec::Zstd});
   const auto all = handler.read_all();
   handler.close();
 
-  CompressionHandler handler2;
+  CompressionReader handler2;
   handler2.open(path, {.codec = Codec::Zstd});
   const auto chunked = read_chunked(handler2, 37);
   handler2.close();
@@ -171,7 +171,7 @@ TEST_CASE("CompressionHandler chunked read matches read_all") {
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler gzip chunked read matches read_all") {
+TEST_CASE("CompressionReader gzip chunked read matches read_all") {
   const auto plaintext = pseudo_random_payload(3072, 88);
   const GzipCodec codec;
   const auto compressed = codec.compress(plaintext);
@@ -179,12 +179,12 @@ TEST_CASE("CompressionHandler gzip chunked read matches read_all") {
   const auto path = unique_path("gz_chunked", ".gz");
   write_bytes(path, compressed);
 
-  CompressionHandler all_handler;
+  CompressionReader all_handler;
   all_handler.open(path, {.codec = Codec::Gzip});
   const auto all = all_handler.read_all();
   all_handler.close();
 
-  CompressionHandler chunked_handler;
+  CompressionReader chunked_handler;
   chunked_handler.open(path, {.codec = Codec::Gzip});
   const auto chunked = read_chunked(chunked_handler, 41);
   chunked_handler.close();
@@ -194,7 +194,7 @@ TEST_CASE("CompressionHandler gzip chunked read matches read_all") {
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler explicit codec overrides extension") {
+TEST_CASE("CompressionReader explicit codec overrides extension") {
   const auto plaintext = pseudo_random_payload(512, 3);
   const ZstdCodec codec;
   const auto compressed = codec.compress(plaintext);
@@ -202,7 +202,7 @@ TEST_CASE("CompressionHandler explicit codec overrides extension") {
   const auto path = unique_path("mis_ext", ".gz");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, {.codec = Codec::Zstd});
   const auto recovered = handler.read_all();
   handler.close();
@@ -211,35 +211,35 @@ TEST_CASE("CompressionHandler explicit codec overrides extension") {
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler Auto requires known extension") {
+TEST_CASE("CompressionReader Auto requires known extension") {
   const auto path = unique_path("no_ext", ".bin");
   write_bytes(path, std::span<const std::byte>{});
 
-  CompressionHandler handler;
+  CompressionReader handler;
   CHECK_THROWS_AS(handler.open(path, {.codec = Codec::Auto}), CodecError);
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler open missing file throws system_error") {
+TEST_CASE("CompressionReader open missing file throws system_error") {
   const auto path = test_root() / "missing.zst";
   fs::remove(path);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   CHECK_THROWS_AS(handler.open(path, {.codec = Codec::Zstd}), std::system_error);
 }
 
-TEST_CASE("CompressionHandler corrupt compressed input throws") {
+TEST_CASE("CompressionReader corrupt compressed input throws") {
   const auto path = unique_path("corrupt", ".zst");
   const std::vector<std::byte> garbage(128, std::byte{0xAB});
   write_bytes(path, garbage);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, {.codec = Codec::Zstd});
   CHECK_THROWS_AS(static_cast<void>(handler.read_all()), CodecError);
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler read_all throws when decompressed size exceeds max_decompress_size") {
+TEST_CASE("CompressionReader read_all throws when decompressed size exceeds max_decompress_size") {
   constexpr std::size_t kPlaintextBytes = 16 * 1024;
   constexpr std::size_t kMaxDecompress = 8 * 1024;
 
@@ -250,7 +250,7 @@ TEST_CASE("CompressionHandler read_all throws when decompressed size exceeds max
   const auto path = unique_path("cap", ".zst");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   ReadOptions opts;
   opts.codec = Codec::Zstd;
   opts.max_decompress_size = kMaxDecompress;
@@ -261,7 +261,7 @@ TEST_CASE("CompressionHandler read_all throws when decompressed size exceeds max
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler read throws when chunked delivery exceeds max_decompress_size") {
+TEST_CASE("CompressionReader read throws when chunked delivery exceeds max_decompress_size") {
   constexpr std::size_t kPlaintextBytes = 12 * 1024;
   constexpr std::size_t kMaxDecompress = 8 * 1024;
 
@@ -272,7 +272,7 @@ TEST_CASE("CompressionHandler read throws when chunked delivery exceeds max_deco
   const auto path = unique_path("cap_chunked", ".zst");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   ReadOptions opts;
   opts.codec = Codec::Zstd;
   opts.max_decompress_size = kMaxDecompress;
@@ -297,8 +297,8 @@ TEST_CASE("CompressionHandler read throws when chunked delivery exceeds max_deco
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler read before open returns NotOpen") {
-  CompressionHandler handler;
+TEST_CASE("CompressionReader read before open returns NotOpen") {
+  CompressionReader handler;
   std::array<std::byte, 8> buf{};
   const auto result = handler.read(std::span(buf));
   CHECK(result.error == IoError::NotOpen);
@@ -306,13 +306,13 @@ TEST_CASE("CompressionHandler read before open returns NotOpen") {
   CHECK_THROWS_AS(static_cast<void>(handler.read_all()), CodecError);
 }
 
-TEST_CASE("CompressionHandler injected MemoryReadBackend") {
+TEST_CASE("CompressionReader injected MemoryReadBackend") {
   const auto plaintext = pseudo_random_payload(1024, 0xBEEF);
   const GzipCodec codec;
   const auto compressed = codec.compress(plaintext);
 
   MemoryReadBackend backend(compressed);
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(fs::path("ignored.gz"), {.codec = Codec::Gzip}, backend);
   const auto recovered = handler.read_all();
   handler.close();
@@ -320,7 +320,7 @@ TEST_CASE("CompressionHandler injected MemoryReadBackend") {
   CHECK(recovered == plaintext);
 }
 
-TEST_CASE("CompressionHandler EOF returns zero bytes without throw") {
+TEST_CASE("CompressionReader EOF returns zero bytes without throw") {
   const auto plaintext = pseudo_random_payload(256, 1);
   const ZstdCodec codec;
   const auto compressed = codec.compress(plaintext);
@@ -328,7 +328,7 @@ TEST_CASE("CompressionHandler EOF returns zero bytes without throw") {
   const auto path = unique_path("eof", ".zst");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, {.codec = Codec::Zstd});
   REQUIRE(handler.read_all() == plaintext);
 
@@ -340,7 +340,7 @@ TEST_CASE("CompressionHandler EOF returns zero bytes without throw") {
   fs::remove(path);
 }
 
-TEST_CASE("CompressionHandler empty zstd round-trip") {
+TEST_CASE("CompressionReader empty zstd round-trip") {
   const std::vector<std::byte> empty;
   const ZstdCodec codec;
   const auto compressed = codec.compress(empty);
@@ -348,7 +348,7 @@ TEST_CASE("CompressionHandler empty zstd round-trip") {
   const auto path = unique_path("empty", ".zst");
   write_bytes(path, compressed);
 
-  CompressionHandler handler;
+  CompressionReader handler;
   handler.open(path, {.codec = Codec::Zstd});
   const auto recovered = handler.read_all();
   handler.close();

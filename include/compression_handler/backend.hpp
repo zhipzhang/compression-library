@@ -8,7 +8,7 @@
 #include <filesystem>
 #include <system_error>
 
-namespace compression_reader {
+namespace compression_handler {
 
 enum class FileOpenMode { Read, Write };
 
@@ -77,4 +77,4 @@ class LocalFileBackend final : public StorageBackend {
   FileOpenMode mode_ = FileOpenMode::Read;
 };
 
-}  // namespace compression_reader
+}  // namespace compression_handler

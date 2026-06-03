@@ -7,15 +7,15 @@
 #include <string>
 #include <vector>
 
-#include "compression_reader/codec_error.hpp"
-#include "compression_reader/gzip_codec.hpp"
-#include "compression_reader/zstd_codec.hpp"
+#include "compression_handler/codec_error.hpp"
+#include "compression_handler/gzip_codec.hpp"
+#include "compression_handler/zstd_codec.hpp"
 
 namespace {
 
-using compression_reader::CodecError;
-using compression_reader::GzipCodec;
-using compression_reader::ZstdCodec;
+using compression_handler::CodecError;
+using compression_handler::GzipCodec;
+using compression_handler::ZstdCodec;
 
 std::vector<std::byte> pseudo_random_payload(std::size_t size, std::uint32_t seed) {
   std::vector<std::byte> out(size);
@@ -360,14 +360,14 @@ TEST_CASE("gzip consume without session throws") {
 }
 
 TEST_CASE("session output buffer enforces max capacity") {
-  compression_reader::detail::SessionOutputBuffer capped(64 * 1024);
+  compression_handler::detail::SessionOutputBuffer capped(64 * 1024);
   CHECK_THROWS_AS(capped.reserve_capacity(100 * 1024), CodecError);
 
-  compression_reader::detail::SessionOutputBuffer ok(200 * 1024);
+  compression_handler::detail::SessionOutputBuffer ok(200 * 1024);
   ok.reserve_capacity(100 * 1024);
   CHECK(ok.capacity() == 100 * 1024);
 
-  compression_reader::detail::SessionOutputBuffer tiny(4096, 4096);
+  compression_handler::detail::SessionOutputBuffer tiny(4096, 4096);
   tiny.reserve_capacity(4096);
   CHECK(tiny.capacity() == 4096);
   const std::vector<std::byte> chunk(5000, std::byte{0xAB});
@@ -375,7 +375,7 @@ TEST_CASE("session output buffer enforces max capacity") {
 }
 
 TEST_CASE("session output buffer grows by doubling") {
-  compression_reader::detail::SessionOutputBuffer buf(
+  compression_handler::detail::SessionOutputBuffer buf(
       0, 4096);  // unlimited max, 4 KiB initial floor on first grow from empty
   buf.reserve_capacity(4096);
   CHECK(buf.capacity() == 4096);
@@ -386,7 +386,7 @@ TEST_CASE("session output buffer grows by doubling") {
 }
 
 TEST_CASE("session output buffer first grow uses initial floor") {
-  compression_reader::detail::SessionOutputBuffer buf(0, 64 * 1024);
+  compression_handler::detail::SessionOutputBuffer buf(0, 64 * 1024);
   const std::vector<std::byte> small(100, std::byte{0xCD});
   buf.append(small);
   CHECK(buf.capacity() == 64 * 1024);
@@ -430,15 +430,15 @@ class ScopedEnv {
 
 TEST_CASE("session output buffer env overrides ReadOptions-style max") {
   ScopedEnv guard("MAXIMUM_OUTPUT_BUFFER_SIZE", "8192");
-  compression_reader::detail::SessionOutputBuffer buf(1'000'000);
+  compression_handler::detail::SessionOutputBuffer buf(1'000'000);
   CHECK(buf.max_capacity() == 8192);
-  CHECK(compression_reader::detail::SessionOutputBuffer::effective_max_capacity(1'000'000) ==
+  CHECK(compression_handler::detail::SessionOutputBuffer::effective_max_capacity(1'000'000) ==
         8192);
 }
 
 TEST_CASE("session output buffer reads MAXIMUM_OUTPUT_BUFFER_SIZE from env") {
   ScopedEnv guard("MAXIMUM_OUTPUT_BUFFER_SIZE", "32768");
-  compression_reader::detail::SessionOutputBuffer buf(0, 4096);
+  compression_handler::detail::SessionOutputBuffer buf(0, 4096);
   CHECK(buf.max_capacity() == 32768);
   buf.reserve_capacity(16384);
   CHECK(buf.capacity() == 16384);
@@ -447,5 +447,5 @@ TEST_CASE("session output buffer reads MAXIMUM_OUTPUT_BUFFER_SIZE from env") {
 
 TEST_CASE("session output buffer rejects invalid MAXIMUM_OUTPUT_BUFFER_SIZE env") {
   ScopedEnv guard("MAXIMUM_OUTPUT_BUFFER_SIZE", "not-a-number");
-  CHECK_THROWS_AS((void)compression_reader::detail::SessionOutputBuffer(0), CodecError);
+  CHECK_THROWS_AS((void)compression_handler::detail::SessionOutputBuffer(0), CodecError);
 }

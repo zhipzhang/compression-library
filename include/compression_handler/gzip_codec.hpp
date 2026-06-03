@@ -8,9 +8,9 @@
 #include <span>
 #include <vector>
 
-#include "compression_reader/detail/memory_codec.hpp"
+#include "compression_handler/detail/memory_codec.hpp"
 
-namespace compression_reader {
+namespace compression_handler {
 
 /// In-memory gzip compress/decompress with session `feed` + `finish`.
 class GzipCodec : public detail::MemoryCodec<GzipCodec> {
@@ -45,4 +45,4 @@ class GzipCodec : public detail::MemoryCodec<GzipCodec> {
   bool decompress_at_end_ = false;
 };
 
-}  // namespace compression_reader
+}  // namespace compression_handler

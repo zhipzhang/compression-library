@@ -2,7 +2,11 @@
 
 ## Purpose
 
-This project delivers **`CompressionHandler`**: a C++ type with a **simple, clear API** for both reading and writing compressed data as if it were a normal file stream—without exposing callers to codec-specific details unless they choose to.
+This project delivers the **`compression_handler`** C++ library: a **simple, clear API** for reading and writing compressed data as if it were a normal file stream—without exposing callers to codec-specific details unless they choose to.
+
+- **Read path (Phase 3):** `CompressionReader` in `compression_reader.hpp` / `compression_reader.cpp`.
+- **Write path (Phase 4+):** dedicated write type (e.g. `CompressionWriter`) under the same library and `compression_handler` namespace.
+- **Polish (Phase 5):** optional umbrella header (e.g. `compression_handler.hpp`) re-exporting the stable surface.
 
 ## What we optimize for
 
@@ -36,6 +40,6 @@ This project delivers **`CompressionHandler`**: a C++ type with a **simple, clea
 
 ## Principles
 
-- **Prefer composition** — Backends and codecs are swappable; `CompressionHandler` stays a thin facade over them.
+- **Prefer composition** — Backends and codecs are swappable; `CompressionReader` (and future write types) stay thin facades over them.
 - **Fail loudly** — Invalid paths, unknown codecs, and I/O errors return clear status; no silent corruption.
 - **Measure before tuning** — Optimize after tests and profiling, not by assumption.

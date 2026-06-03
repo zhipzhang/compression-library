@@ -5,7 +5,7 @@
 Compares reading **100 MiB** decompressed data in **4 KiB** chunks:
 
 - **CLI pipe:** `zstd -d -q --stdout` or `gzip -d -c` into a loop
-- **CompressionHandler:** `read(char*, 4 KiB)` on a temp compressed file
+- **CompressionReader:** `read(char*, 4 KiB)` on a temp compressed file
 
 ```bash
 premake5 gmake

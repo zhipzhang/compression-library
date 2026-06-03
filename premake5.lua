@@ -1,4 +1,4 @@
-workspace "compression_reader"
+workspace "compression_handler"
 configurations { "Debug", "Release" }
 platforms { "macosx64" }
 
@@ -73,7 +73,7 @@ local function library_files()
   }
 end
 
-project "compression_reader"
+project "compression_handler"
   kind "SharedLib"
   language "C++"
   cppdialect "C++20"
@@ -81,7 +81,7 @@ project "compression_reader"
   includedirs { "include" }
   apply_codec_deps()
 
-project "compression_reader_static"
+project "compression_handler_static"
   kind "StaticLib"
   language "C++"
   cppdialect "C++20"
@@ -95,7 +95,7 @@ project "tests"
   cppdialect "C++20"
   files { "tests/**.cpp" }
   includedirs { "include", "tests/vendor" }
-  links { "compression_reader_static" }
+  links { "compression_handler_static" }
   apply_codec_deps()
 
 project "benchmark_read"
@@ -104,5 +104,5 @@ project "benchmark_read"
   cppdialect "C++20"
   files { "benchmarks/read_throughput.cpp" }
   includedirs { "include" }
-  links { "compression_reader_static" }
+  links { "compression_handler_static" }
   apply_codec_deps()

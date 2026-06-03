@@ -6,7 +6,7 @@
 
 ## Goal
 
-Wrap **zstd** and **gzip (zlib)** for **in-memory** compression and decompression, with a **stream-style session** API (multiple `feed` calls) plus **one-shot** convenience methods. No file I/O and no `CompressionHandler` in this phase.
+Wrap **zstd** and **gzip (zlib)** for **in-memory** compression and decompression, with a **stream-style session** API (multiple `feed` calls) plus **one-shot** convenience methods. No file I/O and no `CompressionReader` in this phase.
 
 ## In scope
 
@@ -17,13 +17,13 @@ Wrap **zstd** and **gzip (zlib)** for **in-memory** compression and decompressio
   - **One-shot helpers:** `compress(all)` / `decompress(all)` implemented as thin wrappers over a single session (full input fed, then `finish()`); helpers need not call `consume`.
 - Input chunks: **`std::span<const std::byte>`** (or equivalent).
 - Session output: **`consume(size)`** → **`std::span<const std::byte>`**; **`finish()`** → **`std::vector<std::byte>`** containing a **copy** of all bytes still between the read and write cursors after flush (caller-owned).
-- **Experimental public headers** under `include/compression_reader/`.
+- **Experimental public headers** under `include/compression_handler/`.
 - **premake5:** link **system** `libzstd` and `zlib` by default; **environment variables** override include/lib search paths when set.
 - **doctest:** buffer round-trips for both codecs; at least one test feeds input in **multiple chunks** before `finish()`; corrupt-input tests expect **exceptions**.
 
 ## Out of scope (this phase)
 
-- `CompressionHandler`, backend integration, or `.zst` / `.gz` file paths (Phases 3–4).
+- `CompressionReader`, backend integration, or `.zst` / `.gz` file paths (Phases 3–4).
 - Exposing raw zstd/zlib file descriptors or threading one session across threads.
 - Codec autodetection, compression dictionaries, or advanced zstd frame parameters beyond defaults.
 - CI vendoring (Phase 6); env-var overrides only for non-default install locations.
@@ -129,7 +129,7 @@ At least one test per codec (compress and decompress):
 
 ### Relationship to Phase 3
 
-`CompressionHandler` read/write paths will drive these sessions from backend read/write loops without changing codec semantics.
+`CompressionReader` read/write paths will drive these sessions from backend read/write loops without changing codec semantics.
 
 ## Context
 

@@ -4,10 +4,10 @@
 #include <span>
 #include <vector>
 
-#include "compression_reader/codec_error.hpp"
-#include "compression_reader/detail/session_output_buffer.hpp"
+#include "compression_handler/codec_error.hpp"
+#include "compression_handler/detail/session_output_buffer.hpp"
 
-namespace compression_reader::detail {
+namespace compression_handler::detail {
 
 enum class SessionKind { None, Compress, Decompress };
 
@@ -126,4 +126,4 @@ class MemoryCodec {
   std::vector<std::byte> scratch_;
 };
 
-}  // namespace compression_reader::detail
+}  // namespace compression_handler::detail

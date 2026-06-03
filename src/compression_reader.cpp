@@ -1,8 +1,8 @@
-#include "compression_reader/compression_handler.hpp"
+#include "compression_handler/compression_reader.hpp"
 
-#include <compression_reader/detail/session_output_buffer.hpp>
-#include <compression_reader/gzip_codec.hpp>
-#include <compression_reader/zstd_codec.hpp>
+#include <compression_handler/detail/session_output_buffer.hpp>
+#include <compression_handler/gzip_codec.hpp>
+#include <compression_handler/zstd_codec.hpp>
 
 #include <algorithm>
 #include <array>
@@ -10,7 +10,7 @@
 #include <utility>
 #include <variant>
 
-namespace compression_reader {
+namespace compression_handler {
 namespace {
 
 struct CodecSession {
@@ -43,14 +43,14 @@ struct CodecSession {
 
 }  // namespace
 
-struct CompressionHandler::CodecState {
+struct CompressionReader::CodecState {
   CodecSession session;
   detail::SessionOutputBuffer decompressed_limit;
 };
 
-CompressionHandler::~CompressionHandler() { close(); }
+CompressionReader::~CompressionReader() { close(); }
 
-CompressionHandler::CompressionHandler(CompressionHandler&& other) noexcept
+CompressionReader::CompressionReader(CompressionReader&& other) noexcept
     : backend_(other.backend_),
       owned_backend_(std::move(other.owned_backend_)),
       backend_owned_(other.backend_owned_),
@@ -71,7 +71,7 @@ CompressionHandler::CompressionHandler(CompressionHandler&& other) noexcept
   }
 }
 
-CompressionHandler& CompressionHandler::operator=(CompressionHandler&& other) noexcept {
+CompressionReader& CompressionReader::operator=(CompressionReader&& other) noexcept {
   if (this != &other) {
     close();
     backend_ = other.backend_;
@@ -98,17 +98,17 @@ CompressionHandler& CompressionHandler::operator=(CompressionHandler&& other) no
   return *this;
 }
 
-void CompressionHandler::open(const std::filesystem::path& path, ReadOptions options,
+void CompressionReader::open(const std::filesystem::path& path, ReadOptions options,
                               StorageBackend& backend) {
   open_impl(path, options, backend, false);
 }
 
-void CompressionHandler::open(const std::filesystem::path& path, ReadOptions options) {
+void CompressionReader::open(const std::filesystem::path& path, ReadOptions options) {
   owned_backend_ = LocalFileBackend{};
   open_impl(path, options, owned_backend_, true);
 }
 
-void CompressionHandler::open_impl(const std::filesystem::path& path, ReadOptions options,
+void CompressionReader::open_impl(const std::filesystem::path& path, ReadOptions options,
                                      StorageBackend& backend, bool backend_owned) {
   close();
 
@@ -133,7 +133,7 @@ void CompressionHandler::open_impl(const std::filesystem::path& path, ReadOption
   total_plaintext_delivered_ = 0;
 }
 
-Codec CompressionHandler::resolve_codec(const std::filesystem::path& path,
+Codec CompressionReader::resolve_codec(const std::filesystem::path& path,
                                             ReadOptions options) const {
   if (options.codec == Codec::Zstd) {
     return Codec::Zstd;
@@ -154,11 +154,11 @@ Codec CompressionHandler::resolve_codec(const std::filesystem::path& path,
       "cannot infer codec from path extension; set ReadOptions::codec to Zstd or Gzip");
 }
 
-void CompressionHandler::begin_decompress_session(Codec codec) {
+void CompressionReader::begin_decompress_session(Codec codec) {
   codec_state_->session.begin(codec);
 }
 
-void CompressionHandler::check_plaintext_cap(std::size_t additional) const {
+void CompressionReader::check_plaintext_cap(std::size_t additional) const {
   const std::size_t max_bytes = effective_max_decompress_size();
   if (total_plaintext_delivered_ + additional > max_bytes) {
     throw CodecError("decompressed output exceeds maximum " + std::to_string(max_bytes) +
@@ -166,14 +166,14 @@ void CompressionHandler::check_plaintext_cap(std::size_t additional) const {
   }
 }
 
-std::size_t CompressionHandler::effective_max_decompress_size() const {
+std::size_t CompressionReader::effective_max_decompress_size() const {
   if (codec_state_ == nullptr) {
     return detail::SessionOutputBuffer::effective_max_capacity(options_.max_decompress_size);
   }
   return codec_state_->decompressed_limit.max_capacity();
 }
 
-void CompressionHandler::deliver_plaintext(std::size_t nbytes) {
+void CompressionReader::deliver_plaintext(std::size_t nbytes) {
   if (nbytes == 0) {
     return;
   }
@@ -181,7 +181,7 @@ void CompressionHandler::deliver_plaintext(std::size_t nbytes) {
   total_plaintext_delivered_ += nbytes;
 }
 
-std::size_t CompressionHandler::copy_to_dest_or_pending(std::span<const std::byte> src,
+std::size_t CompressionReader::copy_to_dest_or_pending(std::span<const std::byte> src,
                                                           std::span<std::byte> dest,
                                                           std::size_t written) {
   if (src.empty() || written >= dest.size()) {
@@ -201,7 +201,7 @@ std::size_t CompressionHandler::copy_to_dest_or_pending(std::span<const std::byt
   return written;
 }
 
-void CompressionHandler::finish_decompress_session(std::span<std::byte> dest,
+void CompressionReader::finish_decompress_session(std::span<std::byte> dest,
                                                    std::size_t* written_out) {
   if (decompress_finished_ || codec_state_ == nullptr) {
     return;
@@ -215,11 +215,11 @@ void CompressionHandler::finish_decompress_session(std::span<std::byte> dest,
   }
 }
 
-IoResult CompressionHandler::read(char* dest, std::size_t len) {
+IoResult CompressionReader::read(char* dest, std::size_t len) {
   return read(std::span(reinterpret_cast<std::byte*>(dest), len));
 }
 
-IoResult CompressionHandler::read(std::span<std::byte> dest) {
+IoResult CompressionReader::read(std::span<std::byte> dest) {
   if (backend_ == nullptr || codec_state_ == nullptr) {
     return {0, IoError::NotOpen};
   }
@@ -269,14 +269,14 @@ IoResult CompressionHandler::read(std::span<std::byte> dest) {
   return {written, IoError::Ok};
 }
 
-std::vector<std::byte> CompressionHandler::read_all() {
+std::vector<std::byte> CompressionReader::read_all() {
   std::vector<std::byte> out;
   std::array<std::byte, 4096> stack{};
 
   for (;;) {
     const IoResult chunk = read(stack);
     if (chunk.error == IoError::NotOpen) {
-      throw CodecError("read_all called without an open CompressionHandler");
+      throw CodecError("read_all called without an open CompressionReader");
     }
     if (chunk.error != IoError::Ok) {
       throw CodecError("read failed during read_all");
@@ -291,7 +291,7 @@ std::vector<std::byte> CompressionHandler::read_all() {
   return out;
 }
 
-void CompressionHandler::close() {
+void CompressionReader::close() {
   if (backend_ == nullptr) {
     return;
   }
@@ -345,4 +345,4 @@ void CompressionHandler::close() {
   total_plaintext_delivered_ = 0;
 }
 
-}  // namespace compression_reader
+}  // namespace compression_handler

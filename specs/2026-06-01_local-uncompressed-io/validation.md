@@ -22,7 +22,7 @@ Criteria for **done** and safe to merge into `main`. Aligns with [roadmap Phase 
 - [x] Open modes are **enum**-based (`Read`, `Write`); `Write` truncates existing files and creates missing parent directories (tested).
 - [x] Hard failures on open/close use **`std::system_error`** (or subclass) as documented.
 - [x] No zstd/zlib linkage or codec code added in this phase.
-- [x] No `CompressionHandler` type required for Phase 1 completion.
+- [x] No `CompressionReader` type required for Phase 1 completion.
 
 ## Code quality
 

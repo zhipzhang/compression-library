@@ -1,11 +1,11 @@
-#include "compression_reader/zstd_codec.hpp"
+#include "compression_handler/zstd_codec.hpp"
 
 #include <zstd.h>
 
 #include <string>
 #include <utility>
 
-namespace compression_reader {
+namespace compression_handler {
 namespace {
 
 [[noreturn]] void throw_zstd(std::size_t code, const char* context) {
@@ -287,4 +287,4 @@ std::vector<std::byte> ZstdCodec::complete_session() {
   throw CodecError("finish called without an active session");
 }
 
-}  // namespace compression_reader
+}  // namespace compression_handler

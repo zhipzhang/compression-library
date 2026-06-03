@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-namespace compression_reader {
+namespace compression_handler {
 
 /// Thrown on codec failures, corrupt input, or invalid session state.
 class CodecError : public std::runtime_error {
@@ -10,4 +10,4 @@ class CodecError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-}  // namespace compression_reader
+}  // namespace compression_handler

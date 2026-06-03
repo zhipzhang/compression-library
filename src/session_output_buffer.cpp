@@ -1,13 +1,13 @@
-#include "compression_reader/detail/session_output_buffer.hpp"
+#include "compression_handler/detail/session_output_buffer.hpp"
 
-#include <compression_reader/codec_error.hpp>
+#include <compression_handler/codec_error.hpp>
 
 #include <algorithm>
 #include <cstdlib>
 #include <limits>
 #include <string>
 
-namespace compression_reader::detail {
+namespace compression_handler::detail {
 namespace {
 
 constexpr std::size_t kDefaultMaxCapacity = std::numeric_limits<std::size_t>::max();
@@ -185,7 +185,7 @@ void SessionOutputBuffer::grow_to_fit(std::size_t required) {
   const std::size_t grown = capacity_at_least(required);
   if (grown > buffer_.size()) {
     if (!warned_realloc_) {
-      std::fputs("compression_reader: warning: codec output buffer capacity exceeded; "
+      std::fputs("compression_handler: warning: codec output buffer capacity exceeded; "
                  "reallocating\n",
                  stderr);
       warned_realloc_ = true;
@@ -196,4 +196,4 @@ void SessionOutputBuffer::grow_to_fit(std::size_t required) {
   }
 }
 
-}  // namespace compression_reader::detail
+}  // namespace compression_handler::detail

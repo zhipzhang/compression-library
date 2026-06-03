@@ -6,19 +6,19 @@
 
 ## Goal
 
-Introduce a storage **backend abstraction** and a **local file** implementation with no compression. This layer is the foundation for later `CompressionHandler` and codec work.
+Introduce a storage **backend abstraction** and a **local file** implementation with no compression. This layer is the foundation for later `CompressionReader` and codec work.
 
 ## In scope
 
 - Define a backend interface: **open, read, write, close**, plus a shared **error representation**.
 - Implement **local filesystem** backend using platform file I/O (`std::filesystem` for paths; `fopen`/`fread`/`fwrite` or equivalent for portability).
 - **Round-trip tests**: write bytes to a temp file, read them back, assert equality.
-- **Experimental public header** for the backend API (clearly marked; not the final `CompressionHandler` surface).
+- **Experimental public header** for the backend API (clearly marked; not the final `CompressionReader` surface).
 
 ## Out of scope (this phase)
 
 - zstd / gzip / any codec.
-- `CompressionHandler` facade.
+- `CompressionReader` facade.
 - Seek, tell, size, or range-read APIs (deferred to Phase 8 / remote design).
 - Remote or in-memory backends (tests may use temp files only).
 - Windows-specific CI or packaging.
@@ -29,7 +29,7 @@ Introduce a storage **backend abstraction** and a **local file** implementation 
 |-------|--------|
 | Error model | **Exceptions** for hard failures (`open`, `close`, invalid state). **Error codes** (or equivalent non-throwing returns) for **read/write** partial failures and recoverable I/O errors. |
 | Interface size | **Minimal:** open, read, write, close only — no seek in Phase 1. |
-| API visibility | **Public experimental header** (e.g. `include/compression_reader/backend.hpp`) with namespace and docs stating instability until Phase 5 polish. |
+| API visibility | **Public experimental header** (e.g. `include/compression_handler/backend.hpp`) with namespace and docs stating instability until Phase 5 polish. |
 | Open modes | **Explicit enum:** `Read`, `Write` only (no `ReadWrite` in Phase 1). `Write` **truncates** an existing file. |
 | Exceptions | **`std::system_error`** for `open` / `close` failures (and other hard I/O failures on those paths). |
 | Write path creation | On **`Write`**, create **missing parent directories** (`std::filesystem::create_directories`) before opening the file. |
@@ -53,7 +53,7 @@ Introduce a storage **backend abstraction** and a **local file** implementation 
 ### Relationship to later phases
 
 - Codecs (Phase 2) consume **memory buffers** only.
-- `CompressionHandler` (Phase 3+) will **compose** this backend with decompressors; keep the interface backend-agnostic (no codec types in backend headers).
+- `CompressionReader` (Phase 3+) will **compose** this backend with decompressors; keep the interface backend-agnostic (no codec types in backend headers).
 
 ## Context
 

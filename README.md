@@ -1,6 +1,8 @@
-## Compression Reader for zstd/zlib
+## compression_handler
 
-It's a cpp projects based on `premake5`, the main aim of this project is to provide a simple and clear interface to read/write compressed files via **`CompressionHandler`** (one type for both directions).
+C++ library (`compression_handler` namespace) for efficient zstd/gzip I/O. **Read path:** `CompressionReader` (`compression_reader.hpp`). **Write path:** planned in Phase 4 (`compression_writer`).
+
+Built with `premake5`; see `specs/mission.md` and `specs/roadmap.md`.
 
 Some requirements:
 - Git repo with documents, github workflow, tests

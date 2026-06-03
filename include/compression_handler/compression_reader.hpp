@@ -1,7 +1,7 @@
 #pragma once
 
-/// @file compression_handler.hpp
-/// @warning EXPERIMENTAL — CompressionHandler read path; unstable until Phase 5 polish.
+/// @file compression_reader.hpp
+/// @warning EXPERIMENTAL — CompressionReader read path; unstable until Phase 5 polish.
 /// @see specs/2026-06-02_compression-handler-read-path/
 
 #include <cstddef>
@@ -9,9 +9,9 @@
 #include <span>
 #include <vector>
 
-#include "compression_reader/backend.hpp"
+#include "compression_handler/backend.hpp"
 
-namespace compression_reader {
+namespace compression_handler {
 
 /// Codec for read mode. @c Auto infers @c .zst / @c .gz only; otherwise pass @c Zstd or @c Gzip.
 enum class Codec { Auto, Zstd, Gzip };
@@ -30,18 +30,18 @@ struct ReadOptions {
 };
 
 /// Reads decompressed data from a compressed stream via @c StorageBackend + codec session.
-class CompressionHandler {
+class CompressionReader {
  public:
-  CompressionHandler() = default;
-  ~CompressionHandler();
+  CompressionReader() = default;
+  ~CompressionReader();
 
-  CompressionHandler(const CompressionHandler&) = delete;
-  CompressionHandler& operator=(const CompressionHandler&) = delete;
+  CompressionReader(const CompressionReader&) = delete;
+  CompressionReader& operator=(const CompressionReader&) = delete;
 
-  CompressionHandler(CompressionHandler&& other) noexcept;
-  CompressionHandler& operator=(CompressionHandler&& other) noexcept;
+  CompressionReader(CompressionReader&& other) noexcept;
+  CompressionReader& operator=(CompressionReader&& other) noexcept;
 
-  /// Opens @p path for read. Uses @p backend (must outlive this handler until @c close).
+  /// Opens @p path for read. Uses @p backend (must outlive this reader until @c close).
   /// @throws std::system_error on backend open failure.
   /// @throws CodecError on invalid codec selection.
   void open(const std::filesystem::path& path, ReadOptions options, StorageBackend& backend);
@@ -93,4 +93,4 @@ class CompressionHandler {
   bool decompress_finished_ = false;
 };
 
-}  // namespace compression_reader
+}  // namespace compression_handler

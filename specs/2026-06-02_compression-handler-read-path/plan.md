@@ -13,7 +13,7 @@ Read API locked: **Option C** — `read(std::span<std::byte>)` + `read_all()`. S
 
 1. Add **`compression_handler.hpp`** (or agreed name) with experimental banner and link to this spec.
 2. Define **read options** type: codec enum (`Zstd`, `Gzip`, `Auto`), any buffer-size override.
-3. Define **`CompressionHandler`** lifecycle: default-construct + **`open(path, options, StorageBackend&)`** with overload or default that uses **`LocalFileBackend`**; **`close()`**; destructor closes if still open.
+3. Define **`CompressionReader`** lifecycle: default-construct + **`open(path, options, StorageBackend&)`** with overload or default that uses **`LocalFileBackend`**; **`close()`**; destructor closes if still open.
 4. Define **`IoResult read(std::span<std::byte>)`** and **`std::vector<std::byte> read_all()`** with max-size policy (`MAXIMUM_OUTPUT_BUFFER_SIZE` / `ReadOptions`).
 5. Document EOF, error, and invalid-state rules (read before open, double open, etc.).
 6. Keep handler header including only what Phase 3 needs (forward-declare or include backend/codec as appropriate; no write API yet).
@@ -29,7 +29,7 @@ Read API locked: **Option C** — `read(std::span<std::byte>)` + `read_all()`. S
 
 ---
 
-## 3. `CompressionHandler` read implementation
+## 3. `CompressionReader` read implementation
 
 1. Implement handler with **`StorageBackend&`** (or stored pointer) + active **`ZstdCodec` or `GzipCodec`** decompress session; default **`LocalFileBackend`** when caller omits backend.
 2. **`open`:** validate path/mode; select codec; `backend.open(Read)`; `begin_decompress()`.

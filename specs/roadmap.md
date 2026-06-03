@@ -22,7 +22,7 @@ High-level implementation order in **small phases**. Each phase should end with 
 - Implement **local file** backend only.
 - **Done when:** tests read/write a round-trip file with no compression.
 
-**Status:** Done — experimental `compression_reader/backend.hpp`, `LocalFileBackend`, doctest in `tests/backend_test.cpp`. Spec: `specs/2026-06-01_local-uncompressed-io/`.
+**Status:** Done — experimental `compression_handler/backend.hpp`, `LocalFileBackend`, doctest in `tests/backend_test.cpp`. Spec: `specs/2026-06-01_local-uncompressed-io/`.
 
 ---
 
@@ -37,19 +37,31 @@ High-level implementation order in **small phases**. Each phase should end with 
 
 ---
 
-## Phase 3 — `CompressionHandler` read path ✅
+## Phase 3 — `CompressionReader` read path ✅
 
-- Introduce `CompressionHandler` composing backend + decompressor (read mode).
+- Introduce `CompressionReader` in `compression_reader.cpp` / `compression_reader.hpp`, composing backend + decompressor (read mode).
 - Open local `.zst` / `.gz` (or explicit codec option); sequential read API.
 - **Done when:** read golden compressed fixtures and match known plaintext.
 
-**Status:** Done — `CompressionHandler` read API (`read(span)`, `read(char*, len)`, `read_all()`), `StorageBackend` injection with default `LocalFileBackend`, in-test fixtures, `benchmarks/read_throughput.cpp`. Spec: `specs/2026-06-02_compression-handler-read-path/`.
+**Status:** Done — `CompressionReader` read API (`read(span)`, `read(char*, len)`, `read_all()`), `StorageBackend` injection with default `LocalFileBackend`, in-test fixtures, `benchmarks/read_throughput.cpp`. Spec: `specs/2026-06-02_compression-handler-read-path/`.
 
 ---
 
-## Phase 4 — `CompressionHandler` write path
+## Phase 3.5 — Library naming (`compression_handler`) ✅
 
-- Extend `CompressionHandler` for write mode: compress on write, flush on close.
+- Rename library, namespace, and include tree from `compression_reader` → `compression_handler`.
+- Rename read type and sources from `CompressionHandler` / `compression_handler.cpp` → `CompressionReader` / `compression_reader.cpp`.
+- Update premake targets, tests, benchmarks, and docs to match.
+- **Done when:** build and tests pass with the new names.
+
+**Status:** Done — namespace `compression_handler`, public header `include/compression_handler/compression_reader.hpp`, premake projects `compression_handler` / `compression_handler_static`.
+
+---
+
+## Phase 4 — Write path
+
+- Add write-side API (e.g. `CompressionWriter` in `compression_writer.cpp`) under the same `compression_handler` library.
+- Compress on write, flush on close.
 - **Done when:** written files decompress with standard `zstd` / `gzip` CLI tools.
 
 ---
@@ -82,7 +94,7 @@ High-level implementation order in **small phases**. Each phase should end with 
 
 - Extend backend interface for range/async-friendly reads (signatures + doc).
 - Stub or minimal HTTP/local-test double backend.
-- **Done when:** `CompressionHandler` can be constructed with a non-file backend in tests without changing codec code.
+- **Done when:** read/write facades can be constructed with a non-file backend in tests without changing codec code.
 
 ---
 

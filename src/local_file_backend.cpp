@@ -1,9 +1,9 @@
-#include "compression_reader/backend.hpp"
+#include "compression_handler/backend.hpp"
 
 #include <cstdio>
 #include <utility>
 
-namespace compression_reader {
+namespace compression_handler {
 namespace {
 
 [[noreturn]] void throw_errno(const char* what) {
@@ -140,4 +140,4 @@ void LocalFileBackend::close() {
 
 bool LocalFileBackend::is_open() const noexcept { return file_ != nullptr; }
 
-}  // namespace compression_reader
+}  // namespace compression_handler

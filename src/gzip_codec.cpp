@@ -1,11 +1,11 @@
-#include "compression_reader/gzip_codec.hpp"
+#include "compression_handler/gzip_codec.hpp"
 
 #include <zlib.h>
 
 #include <string>
 #include <utility>
 
-namespace compression_reader {
+namespace compression_handler {
 namespace {
 
 constexpr int kGzipWindowBits = 15 + 16;
@@ -262,4 +262,4 @@ std::vector<std::byte> GzipCodec::complete_session() {
   throw CodecError("finish called without an active session");
 }
 
-}  // namespace compression_reader
+}  // namespace compression_handler

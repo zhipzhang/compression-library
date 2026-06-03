@@ -8,9 +8,9 @@
 #include <span>
 #include <vector>
 
-#include "compression_reader/detail/memory_codec.hpp"
+#include "compression_handler/detail/memory_codec.hpp"
 
-namespace compression_reader {
+namespace compression_handler {
 
 /// In-memory zstd compress/decompress with session `feed` + `finish`.
 class ZstdCodec : public detail::MemoryCodec<ZstdCodec> {
@@ -46,4 +46,4 @@ class ZstdCodec : public detail::MemoryCodec<ZstdCodec> {
   std::size_t decompress_hint_ = 0;
 };
 
-}  // namespace compression_reader
+}  // namespace compression_handler

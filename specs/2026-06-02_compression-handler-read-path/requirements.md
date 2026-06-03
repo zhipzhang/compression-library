@@ -1,25 +1,25 @@
-# Phase 3 — `CompressionHandler` read path
+# Phase 3 — `CompressionReader` read path
 
-**Roadmap:** [Phase 3 — `CompressionHandler` read path](../roadmap.md#phase-3--compressionhandler-read-path)  
+**Roadmap:** [Phase 3 — `CompressionReader` read path](../roadmap.md#phase-3--compressionhandler-read-path)  
 **Branch:** `phase-3/compression-handler-read-path`  
 **Date:** 2026-06-02
 
 ## Goal
 
-Introduce **`CompressionHandler`** in **read-only** mode: compose **`StorageBackend`** (local file by default) with a **decompress session** (`ZstdCodec` / `GzipCodec`), expose a **sequential read API** over decompressed plaintext, and verify via tests that use **in-test generated** compressed data with known plaintext.
+Introduce **`CompressionReader`** in **read-only** mode: compose **`StorageBackend`** (local file by default) with a **decompress session** (`ZstdCodec` / `GzipCodec`), expose a **sequential read API** over decompressed plaintext, and verify via tests that use **in-test generated** compressed data with known plaintext.
 
 Write path, public API polish, and remote backends remain later phases.
 
 ## In scope
 
-- **`CompressionHandler`** for **read** mode only:
+- **`CompressionReader`** for **read** mode only:
   - Open a local **`.zst`** or **`.gz`** file (path + codec selection per decisions below).
   - **Sequential reads:** `IoResult read(std::span<std::byte>)` plus **`read_all()`** → `std::vector<std::byte>` (Option C — see [Read API](#read-api)).
   - **Close** / RAII: end decompress session and backend; no resource leaks.
 - **`StorageBackend` injection** with **`LocalFileBackend`** as the default when the caller does not supply a backend.
 - Wire **backend read loop** → **`feed`** compressed chunks → expose plaintext via handler read API (may use codec **`consume`** internally).
 - **Tests:** generate compressed bytes in setup (`ZstdCodec` / `GzipCodec`); read through handler; assert **byte-identical** known plaintext (no committed `.zst` / `.gz` binaries in git).
-- **Experimental public header** (e.g. `include/compression_reader/compression_handler.hpp`) with stability banner.
+- **Experimental public header** (e.g. `include/compression_handler/compression_reader.hpp`) with stability banner.
 - **doctest** coverage for zstd and gzip read paths, EOF, and error cases (missing file, corrupt/truncated stream).
 
 ## Out of scope (this phase)
@@ -73,7 +73,7 @@ When both explicit enum and extension are present, **explicit wins**.
 ```cpp
 // Conceptual
 LocalFileBackend file;
-CompressionHandler handler;
+CompressionReader handler;
 handler.open(path, ReadOptions{.codec = Codec::Auto}, file);
 
 // Default backend when omitted:
@@ -97,10 +97,10 @@ Tests may pass a **fake** `StorageBackend` that serves canned compressed bytes w
 ### Usage
 
 ```cpp
-compression_reader::LocalFileBackend backend;
-compression_reader::CompressionHandler h;
+compression_handler::LocalFileBackend backend;
+compression_handler::CompressionReader h;
 h.open("data/logs.json.gz",
-       {.codec = compression_reader::Codec::Auto},
+       {.codec = compression_handler::Codec::Auto},
        backend);
 
 // Streaming
@@ -119,7 +119,7 @@ Rejected for Phase 3: pointer-only `read(byte*, size)` without span; separate `e
 
 ## Context
 
-- **Mission:** [specs/mission.md](../mission.md) — `CompressionHandler` facade, composition, fail loudly.
+- **Mission:** [specs/mission.md](../mission.md) — `CompressionReader` facade, composition, fail loudly.
 - **Stack:** [specs/tech-stack.md](../tech-stack.md) — C++17, doctest, premake5.
 - **Prior work:**
   - Phase 1 — `specs/2026-06-01_local-uncompressed-io/` (`StorageBackend`, `LocalFileBackend`).
